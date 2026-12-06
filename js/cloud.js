@@ -29,6 +29,7 @@
     document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; const i = $(b.dataset.eye), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Masquer' : 'Afficher'; b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); });
     const MSG = { 'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail : utilise « Se connecter ».', 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/weak-password': 'Mot de passe : 6 caractères minimum.', 'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.', 'auth/user-not-found': 'Aucun compte avec cet e-mail : crée-le d’abord.', 'auth/too-many-requests': 'Trop d’essais. Patiente un instant.', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/requires-recent-login': 'Reconnecte-toi puis réessaie.', 'auth/missing-password': 'Indique ton mot de passe.' };
     const fb = e => MSG[e && e.code] || 'Une erreur est survenue. Réessaie.';
+    const BADPW = ['auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials'];
     $('gform').addEventListener('submit', async ev => {
       ev.preventDefault(); const email = $('gemail').value.trim(), pass = $('gpass').value, name = $('gname').value.trim();
       if (mode === 'signup' && !name) return err('Indique ton nom complet.'); if (!email) return err('Indique ton e-mail.'); if (pass.length < 6) return err('Mot de passe : 6 caractères minimum.');
@@ -36,10 +37,24 @@
       try {
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         setC('cdm_email', email, 400);
-        if (mode === 'signup') { pendingName = name; const c = await auth.createUserWithEmailAndPassword(email, pass); try { await c.user.updateProfile({ displayName: name }); } catch (e) { } try { await c.user.sendEmailVerification(); } catch (e) { } }
+        if (mode === 'signup') {
+          pendingName = name;
+          try { const c = await auth.createUserWithEmailAndPassword(email, pass); try { await c.user.updateProfile({ displayName: name }); } catch (e) { } try { await c.user.sendEmailVerification(); } catch (e) { } }
+          catch (e) {
+            if (!e || e.code !== 'auth/email-already-in-use') throw e;
+            /* e-mail déjà inscrit (app « Droit ») : même compte, on connecte directement */
+            try { await auth.signInWithEmailAndPassword(email, pass); }
+            catch (e2) {
+              if (!e2 || !BADPW.includes(e2.code)) throw e2;
+              setMode('login'); $('gemail').value = email; $('gpass').value = ''; pendingName = '';
+              err('Cet e-mail est déjà inscrit sur l’app « Droit » : c’est le même compte. Entre le mot de passe que tu utilises là-bas, ou clique « Mot de passe oublié ? » pour en choisir un nouveau.');
+              $('gsubmit').disabled = false; $('gpass').focus(); return;
+            }
+          }
+        }
         else await auth.signInWithEmailAndPassword(email, pass);
         storeCred(email, pass, name); $('gpass').value = '';
-      } catch (e) { err(fb(e)); }
+      } catch (e) { err(BADPW.includes(e && e.code) ? 'E-mail ou mot de passe incorrect. Si tu utilises l’app « Droit », c’est le même mot de passe.' : fb(e)); }
       $('gsubmit').disabled = false;
     });
     $('gforgot').addEventListener('click', async () => { const email = $('gemail').value.trim(); if (!email) return err('Saisis ton e-mail puis clique « Mot de passe oublié ».'); try { await auth.sendPasswordResetEmail(email); ok('Lien de réinitialisation envoyé à ' + email + '.'); } catch (e) { err(fb(e)); } });

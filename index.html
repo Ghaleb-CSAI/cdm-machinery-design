@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDM — Machinery Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE  lively revision tool for a demanding engineering course: exact, encouraging, never boring
+   IDEA   the course itself — Shigley's magenta tables and EXAMPLE boxes, worked like a drawing-office sheet
+   PICTURE the live exercise: statement sheet with its schematic beside a step track of meshing gears that turn as you solve
+   COLOUR white sheet, Shigley magenta lead, table cyan support, ink text; green/red only for verdicts; night = graphite sheet
+   TYPE   Barlow Condensed for titles and figures (textbook display face), Barlow for text, KaTeX for formulas
+   LAYOUT magenta band + tabs; list of exercise families with variant dots; runner = sheet left, steps right; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121016);--paper:light-dark(#f7f4f8,#1c1822);--ink:light-dark(#1b1622,#f1ecf3);--mute:light-dark(#655e6e,#a89fb2);--line:light-dark(#e5dee8,#302a37);
+--mag:light-dark(#cf006e,#ff5aa8);--mag2:light-dark(#fde6f1,#3a1b2d);--magd:light-dark(#a30057,#ff8cc2);--cyan:light-dark(#0087bd,#55c8f2);--cyan2:light-dark(#e0f3fb,#123241);
+--ok:light-dark(#0b7d55,#46d49e);--okbg:light-dark(#e3f5ec,#123528);--bad:light-dark(#c8243b,#ff7385);--badbg:light-dark(#fde8eb,#3d1820);--band:light-dark(#cf006e,#5c0a36);--sh:light-dark(0 1px 2px rgba(60,10,40,.06),0 1px 2px rgba(0,0,0,.4));--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.top{background:var(--band);color:#fff;position:relative;overflow:hidden}
+.top .in{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.brand small{display:block;font:600 13px/1.2 Barlow;letter-spacing:.02em;opacity:.85;margin-bottom:6px}
+.brand h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+.brand p{margin:6px 0 14px;max-width:60ch;opacity:.92;font-size:15px}
+.gears{width:clamp(150px,22vw,250px);height:auto;margin-bottom:-4px;align-self:end}
+.gears .ga{transform-origin:70px 78px;animation:spin 24s linear infinite}.gears .gb{transform-origin:162px 78px;animation:spin 16s linear infinite reverse}
+.gears.fast .ga{animation-duration:2s}.gears.fast .gb{animation-duration:1.33s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gears path{fill:rgba(255,255,255,.16);stroke:#fff;stroke-width:1.6}.gears circle{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:4 4;opacity:.8}.gears .h{fill:var(--band);stroke-dasharray:none}
+nav.tabs{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px 12px;border-radius:12px 12px 0 0;font:600 15px Barlow;min-height:44px;display:flex;align-items:center;gap:8px;opacity:.9}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+nav.tabs a .n{font-size:12px;background:rgba(255,255,255,.2);border-radius:20px;padding:0 7px}
+nav.tabs a[aria-current=page] .n{background:var(--mag2);color:var(--magd)}
+.stats{display:flex;gap:16px;align-items:center;font:600 14px Barlow;color:#fff;justify-self:end;padding-bottom:10px;flex-wrap:wrap}
+.stats b{font:700 20px "Barlow Condensed"}
+.who{display:flex;gap:8px;align-items:center;font-size:13px}
+@media(max-width:600px){.brand p{display:none}.gears{width:96px}.top .in{padding-top:16px}.brand h1{font-size:30px}}
+.who button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;padding:4px 10px;min-height:32px}
+</style>
+<header class="top">
+ <div class="in">
+  <div class="brand"><small>Conception des machines · Shigley 11ᵉ éd. (SI)</small><h1>CDM — Machinery Design</h1><p>Exercices en QCM pas à pas, formules, définitions et abaques du cours : engrenages, arbres, roulements, vis et assemblages.</p></div>
+  <svg class="gears" id="gears" viewBox="0 0 240 150" aria-hidden="true"></svg>
+ </div>
+ <nav class="tabs" id="tabs"></nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,34px) max(4vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.bar h2{font-size:clamp(26px,3.4vw,36px);margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;min-height:38px;font-weight:600;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+.chip.c[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan)}
+.chip small{font-weight:500;opacity:.75}
+.filters{display:grid;gap:10px;background:var(--paper);border-radius:var(--r);padding:14px;margin-bottom:18px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.frow>span{font:600 13px Barlow;color:var(--mute);min-width:84px}
+.go{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:-4px 0 22px}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:46px;font:700 16px Barlow;display:inline-flex;align-items:center;gap:8px;background:var(--mag);color:#fff;box-shadow:0 2px 0 var(--magd)}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.cy{background:var(--cyan);box-shadow:0 2px 0 color-mix(in srgb,var(--cyan) 70%,#000)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.count{font:600 15px Barlow;color:var(--mute)}.count b{color:var(--ink);font:700 22px "Barlow Condensed"}
+.grp{margin:26px 0 10px;display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--mag);padding-bottom:6px}
+.grp h3{font-size:24px}.grp span{color:var(--mute);font-size:14px}
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px;background:var(--bg);display:grid;gap:8px;box-shadow:var(--sh)}
+.card .h{display:flex;gap:8px;align-items:flex-start}
+.tag{font:700 12px Barlow;padding:2px 8px;border-radius:6px;background:var(--mag2);color:var(--magd);white-space:nowrap}
+.tag.k{background:var(--cyan2);color:var(--cyan)}
+.card h4{margin:0;font:600 16px/1.3 Barlow}
+.card .meta{font-size:13px;color:var(--mute)}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--paper);font:700 13px Barlow;color:var(--mute)}
+.dots button.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.dots button.part{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.dots button:hover{border-color:var(--mag);color:var(--mag)}
+.empty{padding:40px;text-align:center;color:var(--mute);background:var(--paper);border-radius:var(--r)}
+</style>
+<main id="main"><div class="empty">Chargement…</div></main>
+
+<style>
+/* runner */
+.rtop{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+.rtop .pos{font:600 14px Barlow;color:var(--mute)}.rtop .pos b{color:var(--ink)}
+.track{display:flex;gap:4px;align-items:center;margin-left:auto}
+.track svg{width:30px;height:30px}
+.track .t path{fill:var(--paper);stroke:var(--mute);stroke-width:1.4}
+.track .t.cur path{fill:var(--mag2);stroke:var(--mag)}.track .t.cur{animation:spin 6s linear infinite}
+.track .t.ok path{fill:var(--okbg);stroke:var(--ok)}.track .t.bad path{fill:var(--badbg);stroke:var(--bad)}
+.run{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.sheet{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);overflow:hidden;box-shadow:var(--sh)}
+.sheet .lab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sheet .lab .ex{font:700 15px "Barlow Condensed";letter-spacing:.02em;color:var(--mag);border-left:4px solid var(--mag);padding-left:8px;white-space:nowrap}
+.sheet .lab h3{font-size:21px}
+.sheet .body{padding:14px 16px 16px;display:grid;gap:12px}
+.sheet .fig{background:var(--paper);border-radius:10px;padding:6px}
+.fig-svg{width:100%;height:auto;max-height:280px;display:block}
+.data{width:100%;border-collapse:collapse;font-size:15px}
+.data th{background:var(--mag);color:#fff;text-align:left;font:600 14px Barlow;padding:6px 10px}
+.data td{border-bottom:1px solid var(--line);padding:6px 10px}.data td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ask{margin:0;padding-left:20px;color:var(--mute);font-size:15px}
+.ask li::marker{color:var(--mag);font-weight:700}
+.tbl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tbl button{flex:none;border:1px solid var(--line);border-radius:8px;padding:0;background:var(--bg);width:120px;text-align:left;overflow:hidden}
+.tbl img{width:120px;height:68px;object-fit:cover;display:block}
+.tbl span{display:block;font-size:11px;padding:3px 6px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{font:700 13px Barlow;color:var(--mute);margin:2px 0 -6px}
+.stick{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.panel{display:grid;gap:14px}
+.stepc{border:2px solid var(--mag);border-radius:var(--r);padding:16px;background:var(--bg)}
+.stepc .sn{font:700 14px Barlow;color:var(--mag);margin-bottom:6px}
+.stepc .q{font-size:18px;font-weight:500;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:52px;font-size:16px}
+.opt .L{width:30px;height:30px;border-radius:8px;background:var(--paper);display:grid;place-items:center;font:700 15px "Barlow Condensed";color:var(--mute)}
+.opt:hover:not([disabled]){border-color:var(--mag)}
+.opt[aria-pressed=true]{border-color:var(--mag);background:var(--mag2)}.opt[aria-pressed=true] .L{background:var(--mag);color:#fff}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok .L{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad .L{background:var(--bad);color:#fff}
+.opt .v{font-variant-numeric:tabular-nums}
+.opt .why{display:block;font-size:13.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+.opt.ok .why,.opt.bad .why{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{background:var(--cyan2);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+.fb{border-radius:12px;padding:12px 14px;margin-top:12px}
+.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb h4{margin:0 0 4px;font:700 18px "Barlow Condensed"}.fb.ok h4{color:var(--ok)}.fb.bad h4{color:var(--bad)}
+.fb .reuse{margin-top:8px;font-weight:600}
+.done{border-radius:var(--r);background:var(--paper);padding:16px}
+.done h3{font-size:26px;margin-bottom:6px}
+.sol{counter-reset:s;display:grid;gap:10px;margin:12px 0}
+.sol div{background:var(--bg);border-radius:10px;padding:10px 12px;border-left:4px solid var(--cyan)}
+.sol div.w{border-left-color:var(--bad)}
+.sol small{display:block;color:var(--mute);font-size:13px;margin-bottom:2px}
+.burst{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.burst svg{position:absolute;width:26px;height:26px;animation:fall 1.4s ease-out forwards}
+.burst path{fill:var(--mag);stroke:none}.burst .c path{fill:var(--cyan)}
+@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+.mobst{display:none}
+@media(max-width:860px){.run{grid-template-columns:1fr}.stick{position:static;max-height:none}.track{margin-left:0;width:100%}.deskst{display:none}.mobst{display:block}}
+.mobst summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;background:var(--paper)}
+.mobst summary::-webkit-details-marker{display:none}
+.mobst[open] summary{margin-bottom:10px}
+</style>
+
+<style>
+/* formulas, defs, tables */
+.search{flex:1 1 260px;max-width:420px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px;font-size:16px;background:var(--bg)}
+.search:focus{border-color:var(--mag);outline:none}
+.flist{display:grid;gap:12px}
+.fcard{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;overflow:hidden}
+.fcard .fx{padding:14px 16px;background:var(--paper);overflow-x:auto}
+.fcard .fx h4{margin:0 0 8px;font:700 18px "Barlow Condensed";display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fcard .fx h4 em{font:600 13px Barlow;color:var(--mag);font-style:normal}
+.fcard .fx .kx{font-size:17px;overflow-x:auto;padding:4px 0}
+.fcard .fi{padding:12px 16px;font-size:14.5px;display:grid;gap:5px}
+.fcard .fi b{color:var(--mute);font-weight:600}
+.trap{background:var(--mag2);border-radius:8px;padding:6px 10px}
+.trap b{color:var(--magd)!important}
+@media(max-width:760px){.fcard{grid-template-columns:1fr}}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.dcard{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--bg);display:grid;gap:6px;align-content:start}
+.dcard h4{margin:0;font:700 19px "Barlow Condensed"}
+.dcard .en{font-size:13px;color:var(--cyan);font-weight:600}
+.dcard .sy{font-size:14px;color:var(--mute)}
+.dcard p{margin:0;font-size:15px}
+.dcard .fig{background:var(--paper);border-radius:8px;padding:4px}.dcard .fig-svg{max-height:150px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.tcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);padding:0;text-align:left}
+.tcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--paper)}
+.tcard span{display:block;padding:7px 10px;font-size:13.5px;font-weight:500}
+.tcard:hover{border-color:var(--mag)}
+.lb-wrap{position:fixed;inset:0;background:rgba(15,8,14,.86);z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:10px}
+.lb-wrap .lt{color:#fff;display:flex;gap:10px;align-items:center;padding:4px 6px}
+.lb-wrap .lt b{flex:1;font:600 16px Barlow}
+.lb-wrap .lt button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;min-width:44px;min-height:44px;font:700 18px Barlow}
+.lb-img{overflow:auto;display:grid;place-items:center}
+.lb-img img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
+.lb-img.z img{max-width:none;max-height:none;width:180%}
+.mtable{width:100%;border-collapse:collapse;font-size:15px}
+.mtable th{background:var(--mag);color:#fff;text-align:left;padding:8px 10px;font-weight:600}
+.mtable td{border-bottom:1px solid var(--line);padding:8px 10px}.mtable td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{font:700 12px Barlow;border-radius:20px;padding:2px 9px}.pill.y{background:var(--okbg);color:var(--ok)}.pill.no{background:var(--badbg);color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--paper);border-radius:12px;padding:12px}.kpi b{display:block;font:700 30px "Barlow Condensed"}.kpi span{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:13px}
+</style>
+
+<style>
+/* figures inside svg */
+.gr path{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}.gr.p path{fill:var(--mag2);stroke:var(--mag)}.gr.g path{fill:var(--cyan2);stroke:var(--cyan)}
+.pc{fill:none;stroke:var(--mute);stroke-dasharray:5 4;stroke-width:1}
+.hub{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+.lb{fill:var(--ink);font:600 13px Barlow}.lb.s{font-size:11.5px;fill:var(--mute);font-weight:500}
+.ax{stroke:var(--mute);stroke-width:1;stroke-dasharray:12 4 2 4;fill:none}
+.acc2{stroke:var(--mag);stroke-width:2;fill:none}.dot{fill:var(--mag)}
+.force{stroke:var(--mag);stroke-width:3}.fh{fill:var(--mag)}
+.body,.plate,.shaftb,.blk,.nut{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+.plate.b,.blk.b,.ring,.supp,.cone.g{fill:var(--cyan2);stroke:var(--cyan);stroke-width:1.2}
+.boltb,.head,.key,.roll,.blk.a,.cone.p{fill:var(--mag2);stroke:var(--mag);stroke-width:1.2}
+.tooth{stroke:var(--mute);stroke-width:1.2;fill:none}
+.dim{stroke:var(--mute);stroke-width:1;fill:none}
+.frust{fill:none;stroke:var(--cyan);stroke-width:1.4;stroke-dasharray:5 3}
+.arm{stroke:var(--ink);stroke-width:6;stroke-linecap:round}
+.cmp{fill:none;stroke:var(--mag);stroke-width:1.2;stroke-dasharray:3 3}
+.hole{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}
+</style>
+
+<style>
+/* sign-in gate (GitHub version) */
+.gate{position:fixed;inset:0;background:color-mix(in srgb,var(--band) 92%,#000);z-index:80;display:grid;place-items:center;padding:16px;overflow:auto}
+.gate .box{background:var(--bg);border-radius:18px;max-width:420px;width:100%;padding:22px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.gate h2{font-size:30px}.gate p{margin:0;color:var(--mute);font-size:15px}
+.gate .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--paper);border-radius:12px;padding:4px}
+.gate .seg button{border:0;background:transparent;border-radius:9px;min-height:40px;font-weight:600}
+.gate .seg button.on{background:var(--bg);box-shadow:var(--sh);color:var(--mag)}
+.gate label{display:grid;gap:4px;font:600 14px Barlow}
+.gate input[type=text],.gate input[type=email],.gate input[type=password]{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;background:var(--bg)}
+.gate .err{color:var(--bad);font-size:14px;min-height:1em}.gate .okm{color:var(--ok);font-size:14px}
+.gate .rem{display:flex;gap:8px;align-items:center;font-weight:500}
+.gate .lnk{background:none;border:0;color:var(--cyan);text-decoration:underline;padding:0;justify-self:start;min-height:32px}
+</style>
+<div class="gate hide" id="gate"><div class="box">
+ <h2>CDM — Machinery Design</h2>
+ <p id="gwait">Connexion au service…</p>
+ <div id="gbody" class="hide" style="display:grid;gap:12px">
+  <p>Crée ton compte ou connecte-toi pour enregistrer ta progression. Le compte de l’application « Droit » fonctionne aussi ici.</p>
+  <div class="seg"><button type="button" data-g="signup" id="tab-signup" class="on">Créer un compte</button><button type="button" data-g="login" id="tab-login">Se connecter</button></div>
+  <form id="gform" style="display:grid;gap:10px">
+   <label id="gname-l">Nom complet<input type="text" id="gname" autocomplete="name"></label>
+   <label>E-mail<input type="email" id="gemail" autocomplete="email" required></label>
+   <label>Mot de passe (6 caractères min.)<input type="password" id="gpass" autocomplete="new-password" required></label>
+   <label class="rem"><input type="checkbox" id="gremember" checked> Rester connecté sur cet appareil</label>
+   <div class="err" id="gerr"></div><div class="okm" id="gok"></div>
+   <button class="btn" id="gsubmit" type="submit">Créer le compte</button>
+   <button type="button" class="lnk hide" id="gforgot">Mot de passe oublié ?</button>
+  </form>
+ </div>
+</div></div>
+
+<footer id="foot"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ch-g.js"></script>
+<script src="js/ch-sh.js"></script>
+<script src="js/ch-bw.js"></script>
+<script src="js/ch-sf.js"></script>
+<script src="js/ch-rb.js"></script>
+<script src="js/ch-sc.js"></script>
+<script src="js/ch-sy.js"></script>
+<script src="js/why.js"></script>
+<script src="js/formulas.js"></script>
+<script src="js/defs.js"></script>
+<script src="js/slides.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cloud.js"></script>
+</body>
+</html>

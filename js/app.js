@@ -234,6 +234,6 @@
     else if (RUN.phase === 'fb' && k === 'enter') nextStep();
   });
 
-  window.CDMAPP = { S, save, render, addTab: (id, lab, view) => { if (!extraTabs.some(x => x[0] === id)) extraTabs.push([id, lab, '']); VIEWS[id] = view; render(); }, esc, ALL };
+  window.CDMAPP = { S, save, render, addTab: (id, lab, view) => { if (!extraTabs.some(x => x[0] === id)) extraTabs.push([id, lab, '']); VIEWS[id] = view; render(); }, removeTab: id => { const i = extraTabs.findIndex(x => x[0] === id); if (i < 0) return; extraTabs.splice(i, 1); delete VIEWS[id]; if (location.hash === '#' + id) location.hash = '#qcm'; else render(); }, esc, ALL };
   render();
 })();

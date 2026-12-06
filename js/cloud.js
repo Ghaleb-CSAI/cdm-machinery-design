@@ -3,16 +3,19 @@
   const ON = /github\.io$/.test(location.hostname) || /[?&]cloud=1/.test(location.search);
   if (!ON) {
     /* Version Claude (artifact / app de bureau) : les connexions vers Firebase y sont bloquées → lien vers la version en ligne */
-    const A = window.CDMAPP, WEB = 'https://ghaleb-csai.github.io/cdm-machinery-design/';
-    window.__cdmFoot = `Progression enregistrée sur cet appareil · <a href="${WEB}" target="_blank" rel="noopener" style="color:var(--cyan)">Version en ligne avec comptes et suivi des membres</a>`;
-    A.addTab('membres', 'Membres', () => {
+    const A = window.CDMAPP, WEB = 'https://ghaleb-csai.github.io/cdm-machinery-design/', ADMIN = 'eliasghaleb85@gmail.com';
+    window.__cdmFoot = `Progression enregistrée sur cet appareil · <a href="${WEB}" target="_blank" rel="noopener" style="color:var(--cyan)">Version en ligne</a>`;
+    A.render();
+    const view = () => {
       document.getElementById('main').innerHTML = `<div class="bar"><h2>Membres</h2></div>
         <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
           <div class="kpi" style="display:grid;gap:10px;align-content:start"><b style="font-size:24px">Suivi des comptes</b><span>Qui a ouvert l’app, première et dernière visite, exercices faits et score de chacun. Ces données sont en ligne : l’application Claude bloque les connexions vers ce service, la page s’ouvre donc dans ton navigateur, où tu restes connecté.</span><a class="btn" style="justify-self:start" href="${WEB}#membres" target="_blank" rel="noopener">Ouvrir la page Membres</a></div>
           <div class="kpi" style="display:grid;gap:10px;align-content:start"><b style="font-size:24px">Lien à partager</b><span>Les étudiants créent leur compte (ou utilisent celui de l’app « Droit ») et restent connectés sur leur appareil.</span><code style="font-size:15px;word-break:break-all">${WEB}</code><button class="btn ghost" style="justify-self:start" id="cplink">Copier le lien</button></div>
         </div>`;
       const c = document.getElementById('cplink'); c.onclick = async () => { try { await navigator.clipboard.writeText(WEB); c.textContent = 'Lien copié'; } catch (e) { c.textContent = 'Sélectionne le lien ci-dessus'; } };
-    });
+    };
+    /* onglet « Membres » seulement si le compte Claude qui ouvre l’app a l’e-mail du propriétaire */
+    (async () => { try { if (!window.claude || !claude.use) return; const u = await claude.use('user'); if (!u) return; const m = await u.me(); if (m && m.email && m.email.toLowerCase() === ADMIN) A.addTab('membres', 'Membres', view); } catch (e) { } })();
     return;
   }
   const CFG = { apiKey: "AIzaSyCVumvXW8KAp-saxd6nqkI3qRAxCIpCtHI", authDomain: "labour-law-trainer.firebaseapp.com", projectId: "labour-law-trainer", storageBucket: "labour-law-trainer.firebasestorage.app", messagingSenderId: "956281918372", appId: "1:956281918372:web:8d75d1ee2eb8d275ad6731" };
@@ -131,7 +134,7 @@
 
     auth.onAuthStateChanged(async u => {
       me = u;
-      if (!u) { ref = null; track = 'wait'; window.__cdmFoot = ''; const b = $('acct'); if (b) b.remove(); closeAcct(); const r = remembered(); if (r) $('gemail').value = r; showGate(); setMode(r ? 'login' : 'signup'); A.render(); return; }
+      if (!u) { ref = null; track = 'wait'; window.__cdmFoot = ''; A.removeTab('membres'); const b = $('acct'); if (b) b.remove(); closeAcct(); const r = remembered(); if (r) $('gemail').value = r; showGate(); setMode(r ? 'login' : 'signup'); A.render(); return; }
       setC('cdm_email', u.email, 400);
       if (A.S.uid && A.S.uid !== u.uid) { A.S.r = {}; A.S.xp = 0; A.S.streak = 0; A.S.best = 0; A.S.q = null; }
       A.S.uid = u.uid; A.save();
@@ -145,7 +148,7 @@
       } catch (e) { track = (e && e.code) || 'erreur'; console.warn('profil', e && e.code); }
       pendingName = ''; curName = name; setAcct();
       window.__cdmFoot = `Connecté : <b>${esc(name)}</b> (${esc(u.email)}) · progression synchronisée · <button data-logout class="btn ghost" style="min-height:34px;padding:4px 12px">Se déconnecter</button>`;
-      if (isAdmin(u)) A.addTab('membres', 'Membres', members);
+      if (isAdmin(u)) A.addTab('membres', 'Membres', members); else A.removeTab('membres');
       hideGate(); A.render();
     });
   }
